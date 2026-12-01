@@ -4,16 +4,37 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Enums\UserRole;
-use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Http\JsonResponse;
+use App\Enums\UserRole;
 use Illuminate\Http\Request;
+use OpenApi\Attributes as OA;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
+use App\Http\Controllers\Controller;
 use Illuminate\Validation\ValidationException;
 
 final class AuthController extends Controller
 {
+    #[OA\Post(
+        path: '/api/v1/register',
+        summary: 'Регистрация нового пользователя',
+        tags: ['Auth'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['name', 'email', 'password'],
+                properties: [
+                    new OA\Property(property: 'name', type: 'string', example: 'Иван'),
+                    new OA\Property(property: 'email', type: 'string', example: 'user@example.com'),
+                    new OA\Property(property: 'password', type: 'string', example: 'password123'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 201, description: 'Пользователь создан'),
+            new OA\Response(response: 422, description: 'Ошибка валидации'),
+        ]
+    )]
     public function register(Request $request): JsonResponse
     {
         $validated = $request->validate([
@@ -35,6 +56,25 @@ final class AuthController extends Controller
         ], 201);
     }
 
+    #[OA\Post(
+        path: '/api/v1/login',
+        summary: 'Вход и получение токена',
+        tags: ['Auth'],
+        requestBody: new OA\RequestBody(
+            required: true,
+            content: new OA\JsonContent(
+                required: ['email', 'password'],
+                properties: [
+                    new OA\Property(property: 'email', type: 'string', example: 'admin@test.com'),
+                    new OA\Property(property: 'password', type: 'string', example: 'password123'),
+                ]
+            )
+        ),
+        responses: [
+            new OA\Response(response: 200, description: 'Успешный вход, возвращает токен'),
+            new OA\Response(response: 401, description: 'Неверный email или пароль'),
+        ]
+    )]
     public function login(Request $request): JsonResponse
     {
         $request->validate([
