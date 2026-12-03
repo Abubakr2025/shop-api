@@ -26,7 +26,7 @@ final class PlaceOrderAction
                 $product = Product::lockForUpdate()->findOrFail($item['product_id']);
 
                 if ($product->stock < $item['qty']) {
-                    throw new \App\Exceptions\DomainException("Недостаточно товара на складе");
+                    throw new \App\Exceptions\DomainConflictException("Недостаточно товара на складе");
                 }
 
                 $product->decrement('stock', $item['qty']);

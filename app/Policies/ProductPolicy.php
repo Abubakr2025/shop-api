@@ -40,17 +40,19 @@ final class ProductPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user, Product $product): bool
+    public function update(User $user, Product $product): Response
     {
-        return $user->role === UserRole::Admin;
+        return $user->role === UserRole::Admin 
+        ? Response::allow()
+        : Response::deny('Изменить товары может только администратор!');
     }
 
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user, Product $product): bool
+    public function delete(User $user, Product $product): Response
     {
-        return $user->role === UserRole::Admin;
+        return $user->role === UserRole::Admin ? Response::allow() : Response::deny('Удалить товар может только администратор!');
     }
 
     /**

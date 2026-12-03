@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
-use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -10,16 +9,18 @@ use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        api: __DIR__.'/../routes/api.php',
-        commands: __DIR__.'/../routes/console.php',
+        web: __DIR__ . '/../routes/web.php',
+        api: __DIR__ . '/../routes/api.php',
+        commands: __DIR__ . '/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn () => null);
+        $middleware->redirectGuestsTo(fn() => null);
 
         $middleware->api(append: [
             SecurityHeaders::class,
@@ -27,7 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
+            fn(Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
         // 1. Ошибка авторизации (нет токена) -> 401
@@ -50,6 +51,13 @@ return Application::configure(basePath: dirname(__DIR__))
             return response()->json(['message' => 'Ресурс не найден'], 404);
         });
 
+        // 4.5. Ресурс не найден (Route Model Binding) -> 404  👈 ДОБАВЛЕНО
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if ($request->is('api/*')) {
+                return response()->json(['message' => 'Ресурс не найден'], 404);
+            }
+        });
+
         // 5. Слишком много запросов (Rate Limiting) -> 429
         $exceptions->render(function (ThrottleRequestsException $e, Request $request) {
             return response()->json([
@@ -59,7 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         // 5.5 Бизнес-ошибки (нехватка товара) -> 409 Conflict
-        $exceptions->render(function (\App\Exceptions\DomainException $e, Request $request) {
+        $exceptions->render(function (\App\Exceptions\DomainConflictException $e, Request $request) {
             return response()->json([
                 'message' => $e->getMessage(),
             ], 409);
@@ -73,7 +81,7 @@ return Application::configure(basePath: dirname(__DIR__))
                     'user_id' => $request->user()?->id,
                     'exception' => $e,
                 ]);
-                
+
                 return response()->json(['message' => 'Внутренняя ошибка сервера'], 500);
             }
         });
